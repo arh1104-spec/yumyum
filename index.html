@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>야식 밸런스 게임: 나의 고교 유형 분석</title>
+    <!-- Tailwind CSS CDN 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 깔끔하고 현대적인 한국어 폰트 'Noto Sans KR' 로드 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 기본 폰트 설정 (고등학생 스타일에 맞는 깔끔한 폰트) */
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f1f5f9; /* 라이트 그레이 배경 */
+        }
+        
+        /* 메뉴 카드에 마우스를 올렸을 때 동적인 효과 */
+        .menu-card {
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            cursor: pointer;
+        }
+        .menu-card:hover {
+            transform: translateY(-10px) scale(1.05); /* 더 과감하게 팝업 */
+            box-shadow: 0 20px 40px rgba(79, 70, 229, 0.4); /* 인디고 강조 그림자 */
+        }
+
+        /* VS 구분선 스타일 */
+        .divider {
+            position: relative;
+        }
+        .divider::before {
+            content: "VS";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #4f46e5; /* 인디고 */
+            color: white;
+            padding: 10px 25px;
+            border-radius: 9999px;
+            font-weight: 700;
+            font-size: 1.6rem;
+            box-shadow: 0 4px #3730a3; /* 입체감 */
+            z-index: 10;
+        }
+
+        /* 결과 화면 팝업 애니메이션 */
+        @keyframes pop-up {
+            0% { opacity: 0; transform: scale(0.7); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        #result-screen-content {
+            animation: pop-up 0.4s ease-out forwards;
+        }
+
+        /* 메뉴 항목 초기 로딩 애니메이션 */
+        @keyframes fade-in-down {
+            0% { opacity: 0; transform: translateY(-20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fade-in-down 0.6s ease-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 sm:p-8 flex flex-col items-center">
+
+    <!-- 메인 컨테이너 -->
+    <div id="game-container" class="max-w-5xl w-full mx-auto bg-white p-6 sm:p-12 rounded-3xl shadow-2xl border-4 border-indigo-500 mt-6 mb-10">
+        
+        <!-- 헤더 및 타이틀 (고등학교 스타일에 맞춰 문구 변경) -->
+        <h1 class="text-4xl sm:text-6xl font-black text-indigo-700 text-center mb-4 animate-fade-in">
+            🎯 야식 선택, 나의 고교 유형은?
+        </h1>
+        
+        <!-- 게임 설명 -->
+        <p class="text-center text-gray-600 mb-10 text-xl sm:text-2xl font-medium border-b-2 border-indigo-200 pb-4">
+            단 하나의 야식만 선택하세요. 당신의 선택이 숨겨진 성향을 알려줍니다! 🤓
+        </p>
+
+        <!-- 밸런스 게임 영역 -->
+        <div id="balance-game" class="flex flex-col md:flex-row justify-center items-center space-y-8 md:space-y-0 md:space-x-10">
+            <!-- 메뉴 카드가 JavaScript에 의해 삽입될 영역 -->
+        </div>
+        
+    </div>
+
+    <!-- 결과 화면 (처음에는 숨김 처리) -->
+    <div id="result-screen" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex justify-center items-center p-4 z-50">
+        <div id="result-screen-content" class="bg-amber-100 p-8 sm:p-14 rounded-3xl text-center shadow-3xl border-4 border-red-500 max-w-xl w-full">
+            <h2 class="text-3xl sm:text-5xl font-extrabold text-red-600 mb-6">✨ 고교 유형 분석 결과 ✨</h2>
+            <p id="result-text" class="text-xl sm:text-2xl text-gray-800 mb-8 leading-relaxed font-bold"></p>
+            
+            <!-- MBTI 및 캐릭터 정보 카드 -->
+            <div id="character-mbti" class="bg-white p-6 rounded-2xl mb-8 shadow-2xl border-4 border-amber-400">
+                <p class="text-4xl font-black text-indigo-600 mb-3">당신의 야식 성향 MBTI는? <span id="mbti-result" class="text-red-500 text-5xl ml-2"></span></p>
+                <div id="mbti-character" class="text-9xl mb-4 p-2"></div> 
+                <p id="mbti-description" class="text-xl text-gray-700 leading-relaxed"></p>
+            </div>
+
+            <button onclick="resetGame()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-10 rounded-full text-xl transition duration-300 shadow-lg hover:shadow-xl">
+                다른 밸런스 게임 시작 🚀
+            </button>
+        </div>
+    </div>
+
+
+    <script>
+        // JavaScript 코드 시작
+        
+        // 1. 야식 메뉴 및 가상 MBTI 데이터 정의 (고등학생 스타일 반영)
+        const balanceItems = [
+            {
+                id: 1,
+                menu1: '📚 1. 공부하다 잠시 즐기는 편의점 컵라면',
+                menu2: '🎉 2. 친구들과 밤새 수다 떨며 먹는 배달 치킨',
+                emoji1: '🍜',
+                emoji2: '🍗',
+                // MBTI 결과 (고등학교 생활 연관성 부여)
+                mbtiResult: {
+                    menu1: { 
+                        type: 'INTJ', 
+                        char: '계획형 수험생', 
+                        charEmoji: '🧠', 
+                        desc: '합리적이고 독립적인 당신! 야식도 에너지 보충을 위한 실용적인 수단이에요. 목표 달성을 위해 혼자 집중하는 것을 즐기며, 짜릿한 매운맛으로 잠을 쫓아요.' 
+                    },
+                    menu2: { 
+                        type: 'ESFP', 
+                        char: '인싸 활동가', 
+                        charEmoji: '🎤', 
+                        desc: '사교적이고 자유로운 당신! 야식은 무조건 친구들과 함께 즐겨야죠! 재미와 경험을 중시하며, 시끌벅적한 분위기 속에서 에너지를 얻는 유형입니다.' 
+                    }
+                }
+            },
+            {
+                id: 2,
+                menu1: '🖥️ 1. 드라마 정주행하며 먹는 달콤한 마카롱',
+                menu2: '🎮 2. 게임 한판 끝내고 시원하게 마시는 콜라 & 감자튀김',
+                emoji1: '🍰',
+                emoji2: '🍟',
+                mbtiResult: {
+                    menu1: { 
+                        type: 'ISFP', 
+                        char: '감성 충전러', 
+                        charEmoji: '🎨', 
+                        desc: '예술적이고 감성적인 당신! 혼자만의 시간을 소중히 여기며, 섬세하고 달콤한 간식으로 감정을 충전해요. 남의 시선보다 자신의 행복이 중요한 낭만파입니다.' 
+                    },
+                    menu2: { 
+                        type: 'ESTP', 
+                        char: '도전형 승부사', 
+                        charEmoji: '🕹️', 
+                        desc: '스릴과 액션을 추구하는 당신! 먹는 것도 빠르고 자극적인 것을 선호해요. 복잡한 생각 없이 현재의 재미와 순간의 쾌감을 가장 중요하게 여깁니다.' 
+                    }
+                }
+            }
+        ];
+
+        // 현재 게임 상태 (추가 메뉴를 위해 인덱스를 유지)
+        let currentGameIndex = 0; 
+        
+        // DOM 요소 캐싱
+        const balanceGameDiv = document.getElementById('balance-game');
+        const resultScreen = document.getElementById('result-screen');
+        const resultText = document.getElementById('result-text');
+        const mbtiResultDiv = document.getElementById('mbti-result');
+        const mbtiCharacterDiv = document.getElementById('mbti-character');
+        const mbtiDescriptionDiv = document.getElementById('mbti-description');
+
+        /**
+         * 1. 야식 메뉴 카드 생성 및 HTML에 삽입
+         */
+        function renderGame() {
+            // 현재 진행할 밸런스 게임 아이템을 가져옵니다. (현재는 0 또는 1)
+            // 게임 확장성을 위해 랜덤하게 게임 선택 (두 라운드 중 하나)
+            currentGameIndex = Math.floor(Math.random() * balanceItems.length);
+            const currentItem = balanceItems[currentGameIndex];
+            
+            // 게임 영역을 초기화하고 동적으로 카드를 추가합니다.
+            balanceGameDiv.innerHTML = '';
+            
+            // 메뉴 1 카드 생성
+            const card1 = createMenuCard(currentItem.menu1, currentItem.emoji1, 'menu1');
+            balanceGameDiv.appendChild(card1);
+
+            // VS 구분선 (모바일/PC 반응형)
+            const divider = document.createElement('div');
+            divider.className = 'divider w-full md:w-auto h-0 md:h-20 my-8 md:my-0';
+            balanceGameDiv.appendChild(divider);
+
+            // 메뉴 2 카드 생성
+            const card2 = createMenuCard(currentItem.menu2, currentItem.emoji2, 'menu2');
+            balanceGameDiv.appendChild(card2);
+        }
+
+        /**
+         * 메뉴 카드를 생성하고 스타일링하는 함수
+         * @param {string} menuName - 메뉴 이름 텍스트
+         * @param {string} emoji - 메뉴를 상징하는 큰 이모지
+         * @param {string} selectionKey - 선택 키 ('menu1' 또는 'menu2')
+         */
+        function createMenuCard(menuName, emoji, selectionKey) {
+            const card = document.createElement('div');
+            // Tailwind CSS를 사용하여 디자인 적용 (고대비, 반응형)
+            card.className = `menu-card animate-fade-in w-full md:w-1/2 p-6 sm:p-10 bg-white border-4 border-amber-300 rounded-3xl shadow-xl text-center flex flex-col items-center justify-center min-h-[300px]`;
+            // 2. 사용자가 마음에 드는 메뉴를 클릭할 수 있는 기능 연결
+            card.onclick = () => handleSelection(selectionKey); 
+
+            // 메뉴 내용 (이모지 및 텍스트)
+            card.innerHTML = `
+                <div class="text-9xl mb-4">${emoji}</div> 
+                <p class="text-2xl sm:text-3xl font-bold text-gray-800">${menuName.substring(3)}</p>
+            `; 
+            // 메뉴 이름 앞의 번호와 이모지는 텍스트에서 제외하고 출력 (카드 제목을 깔끔하게)
+            return card;
+        }
+
+        /**
+         * 사용자의 선택을 처리하고 결과를 보여주는 함수
+         * @param {string} selectedKey - 사용자가 선택한 메뉴 키 ('menu1' 또는 'menu2')
+         */
+        function handleSelection(selectedKey) {
+            // 모든 메뉴 카드의 클릭 이벤트 비활성화 (중복 클릭 방지)
+            document.querySelectorAll('.menu-card').forEach(card => card.onclick = null);
+
+            const currentItem = balanceItems[currentGameIndex];
+            // 이모지를 포함한 전체 메뉴 텍스트를 결과에 사용
+            const selectedMenu = currentItem[selectedKey]; 
+            const resultData = currentItem.mbtiResult[selectedKey];
+
+            // 3. MBTI 성격과 연결하여 결과 출력
+            showResult(selectedMenu, resultData);
+        }
+
+        /**
+         * 결과 화면을 표시하고 MBTI 정보를 채우는 함수
+         * @param {string} menu - 선택된 메뉴 이름
+         * @param {object} data - 연결된 MBTI 데이터 (type, char, desc, charEmoji)
+         */
+        function showResult(menu, data) {
+            // 결과 텍스트 설정
+            resultText.innerHTML = `
+                당신이 선택한 야식은 **${menu.substring(3)}** 입니다! <br> 
+                이것이 바로 당신의 숨겨진 **${data.char}** 성향! 🥳
+            `;
+            
+            // MBTI 결과 설정
+            mbtiResultDiv.textContent = data.type;
+            mbtiDescriptionDiv.textContent = data.desc;
+            mbtiCharacterDiv.textContent = data.charEmoji; // 더 큰 이모지로 시각적 강조
+
+            // 결과 화면 표시 (hidden 클래스 제거)
+            resultScreen.classList.remove('hidden');
+        }
+
+        /**
+         * 게임을 초기화하고 다음 라운드를 준비하거나 처음으로 돌아가는 함수
+         */
+        window.resetGame = function() {
+            // 결과 화면 숨기기
+            resultScreen.classList.add('hidden');
+            
+            // 게임 카드 다시 렌더링 (클릭 이벤트 재연결)
+            renderGame();
+        }
+
+        // 페이지 로드 시 게임 시작
+        document.addEventListener('DOMContentLoaded', renderGame);
+
+        // JavaScript 코드 끝
+    </script>
+
+</body>
+</html>
